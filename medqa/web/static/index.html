@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>症状问答助手</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4v16M4 12h16"/>
+          </svg>
+        </div>
+        <div>
+          <h1>症状问答助手</h1>
+          <p>基于你的医学知识库 · 多轮确认 · 图谱可追溯</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="badges" id="badges" aria-label="知识库概况"></div>
+        <button id="newChatBtn" class="ghost-btn" type="button" title="清空当前对话，开始新的会话">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>新对话</span>
+        </button>
+      </div>
+    </header>
+
+    <nav class="view-tabs" aria-label="页面切换">
+      <button id="tabChat" class="view-tab active" type="button">问诊</button>
+      <button id="tabGraph" class="view-tab" type="button">知识图谱</button>
+    </nav>
+
+    <section id="chatView" class="view-panel">
+      <div class="layout">
+        <main class="chat-card">
+          <div class="chat-head">
+            <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+            <span id="serviceState">连接中…</span>
+            <span class="profile-badge" id="profileBadge" hidden></span>
+            <span class="chat-hint">回答仅来自当前医学知识库，并经多轮症状确认</span>
+          </div>
+
+          <div id="messages" class="messages" role="log" aria-live="polite" aria-label="对话记录">
+            <section id="emptyState" class="empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/>
+                  <path d="M12 8v6M9 11h6"/>
+                </svg>
+              </div>
+              <h2>先确认就诊人信息</h2>
+              <p>请先选择性别和年龄段，再描述症状。系统会据此过滤不适用条目，并基于知识库中的候选病症持续追问。</p>
+              <form id="profileForm" class="profile-form" novalidate>
+                <label class="profile-field">
+                  <span>性别</span>
+                  <select id="profileSex" required>
+                    <option value="">请选择</option>
+                    <option value="男">男</option>
+                    <option value="女">女</option>
+                  </select>
+                </label>
+                <label class="profile-field">
+                  <span>年龄</span>
+                  <select id="profileAge" required>
+                    <option value="">请选择</option>
+                    <option value="0-3月">0-3月</option>
+                    <option value="4-5月">4-5月</option>
+                    <option value="6-11月">6-11月</option>
+                    <option value="1-2岁">1-2岁</option>
+                    <option value="3-5岁">3-5岁</option>
+                    <option value="6-11岁">6-11岁</option>
+                    <option value="12-17岁">12-17岁</option>
+                    <option value="18-29岁">18-29岁</option>
+                    <option value="30-44岁">30-44岁</option>
+                    <option value="45-64岁">45-64岁</option>
+                    <option value="65岁及以上">65岁及以上</option>
+                  </select>
+                </label>
+                <button type="submit" class="start-btn">开始问诊</button>
+              </form>
+              <p id="profileError" class="profile-error" role="alert" hidden>请选择性别和年龄。</p>
+            </section>
+          </div>
+
+          <form id="composer" class="composer">
+            <label class="sr-only" for="messageInput">输入症状描述</label>
+            <textarea id="messageInput" rows="1" maxlength="4000" placeholder="例如：头疼两天了，有点恶心…" autocomplete="off"></textarea>
+            <button id="sendBtn" class="send-btn" type="submit" aria-label="发送">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 2 11 13"/>
+                <path d="M22 2 15 22l-4-9-9-4Z"/>
+              </svg>
+            </button>
+          </form>
+          <p class="input-note" id="inputNote">Enter 发送，Shift + Enter 换行</p>
+        </main>
+
+        <aside class="sidebar">
+          <section class="side-card">
+            <h3>使用提示</h3>
+            <ol>
+              <li>先选择性别和年龄，再用一句话描述症状，越具体越好。</li>
+              <li>接下来请点击“是 / 否 / 不确定”回答追问；系统会在候选病症还无法区分时继续追问。</li>
+              <li>最终结果包含最可能病症、建议用药、用药注意事项和使用说明，并给出知识库出处。</li>
+              <li>症状严重或回答中出现警示信号时，系统会停止用药推荐并提示立即就医。</li>
+            </ol>
+          </section>
+
+          <section class="side-card">
+            <h3>知识库概况</h3>
+            <dl id="configList" class="config-list">
+              <dt>状态</dt>
+              <dd>加载中…</dd>
+            </dl>
+          </section>
+
+          <section class="side-card">
+            <h3>知识库文件</h3>
+            <ul id="kbFileList" class="kb-file-list">
+              <li class="muted">加载中…</li>
+            </ul>
+            <form id="kbUploadForm" class="kb-upload-form">
+              <label class="sr-only" for="kbUploadInput">选择要上传的知识库文件</label>
+              <input id="kbUploadInput" type="file" accept=".docx,.md,.markdown,.txt" multiple>
+              <button id="kbUploadBtn" class="ghost-btn small" type="submit">上传并重建</button>
+            </form>
+            <p id="kbUploadStatus" class="muted kb-upload-status" role="status" hidden></p>
+          </section>
+
+          <section class="side-card note-card">
+            <h3>重要说明</h3>
+            <p>所有结果均来自你提供的医学知识库，仅作 OTC 对症参考，不能替代医师诊断和处方。用药前请阅读药品说明书；症状持续、加重或出现警示症状时请立即就医。</p>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section id="graphView" class="view-panel" hidden>
+      <div class="graph-layout">
+        <main class="graph-card">
+          <div class="graph-header">
+            <div>
+              <h2>知识图谱</h2>
+              <p id="graphSubtitle">由当前医学知识库自动抽取：分类 → 病症 → 症状 / 药物</p>
+            </div>
+            <div class="graph-stats" id="graphStats"></div>
+          </div>
+          <div class="graph-toolbar">
+            <div class="graph-search">
+              <label class="sr-only" for="graphSearch">搜索知识图谱节点</label>
+              <input id="graphSearch" type="search" placeholder="搜索病症、症状或药物…" autocomplete="off">
+              <div id="graphSearchResults" class="search-results" hidden></div>
+            </div>
+            <button id="graphOverviewBtn" class="ghost-btn small" type="button">病症概览</button>
+            <button id="graphRefreshBtn" class="ghost-btn small" type="button">刷新图谱</button>
+          </div>
+          <div class="graph-canvas-wrap">
+            <canvas id="graphCanvas" tabindex="0" aria-label="知识图谱画布"></canvas>
+            <div id="graphHint" class="graph-hint">点击节点查看详情</div>
+          </div>
+        </main>
+
+        <aside class="graph-side">
+          <section class="side-card graph-detail">
+            <h3>节点详情</h3>
+            <div id="graphDetailBody" class="graph-detail-body">
+              <p class="muted">点击图谱中的节点查看详情。</p>
+            </div>
+          </section>
+          <section class="side-card">
+            <h3>图例</h3>
+            <ul class="legend">
+              <li><span class="legend-dot section"></span>分类</li>
+              <li><span class="legend-dot disease"></span>病症</li>
+              <li><span class="legend-dot care"></span>护理 / 支持条目</li>
+              <li><span class="legend-dot symptom"></span>症状</li>
+              <li><span class="legend-dot drug"></span>药物</li>
+            </ul>
+          </section>
+          <section class="side-card note-card">
+            <h3>图谱说明</h3>
+            <p>图谱由当前知识库实时构建；修改并保存知识库文件后，点击“刷新图谱”即可重建。症状与药物节点由规则从原文自动抽取，可能存在遗漏；详情面板保留了每个条目的原文。</p>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <footer class="footer">
+      医学知识库问诊 · 候选检索 → 多轮缩小 → 给出结论 → 可追溯原文
+    </footer>
+  </div>
+
+  <div id="sourceModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sourceModalTitle">
+      <div class="modal-head">
+        <h3 id="sourceModalTitle">知识库原文</h3>
+        <button id="sourceModalClose" class="modal-close" type="button" aria-label="关闭原文">×</button>
+      </div>
+      <div id="sourceModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# 核心运行时
+python-docx>=1.0
+httpx>=0.24
+
+# 网页服务
+fastapi>=0.100
+uvicorn>=0.23
+python-multipart>=0.0.6
+
+# 开发 / 测试
+pytest>=8.0
+
+# 可选：把图谱写入 Neo4j
+# neo4j>=5.0

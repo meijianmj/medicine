@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "medqa-symptom"
+version = "0.2.0"
+description = "医学知识库多轮问诊助手（规则 / 大模型）与知识图谱"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["python-docx>=1.0", "httpx>=0.24"]
+
+[project.optional-dependencies]
+neo4j = ["neo4j>=5.0"]
+dev = ["pytest>=8.0"]
+web = ["fastapi>=0.100", "uvicorn>=0.23", "python-multipart>=0.0.6"]
+
+[project.scripts]
+medqa = "medqa.cli:main"
+medqa-web = "medqa.web.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["medqa*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
